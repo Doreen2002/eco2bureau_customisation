@@ -15,37 +15,52 @@ frappe.ui.form.on("Delivery Note", {
                     ],
                     primary_action_label: __("Create Packing Slip"),
                     primary_action(values) {
-                        frappe.call({
-                            method: "frappe.client.insert",
-                            args: {
-                                doc: {
-                                    doctype: "Packing Slip",
-                                    delivery_note: frm.doc.name,
-                                    pickup_location: values.pickup_location,
-                                    items: (frm.doc.items || []).map(item => ({
-                                        item_code: item.item_code,
-                                        item_name: item.item_name,
-                                        description: item.description,
-                                        qty: item.qty,
-                                        uom: item.uom,
-                                        warehouse: item.warehouse
-                                    }))
-                                }
-                            },
-                            freeze: true,
-                            freeze_message: __("Creating Packing Slip..."),
-                            callback(r) {
-                                if (r.message) {
-                                    dialog.hide();
+                      frappe.new_doc("Packing Slip", {
+                    delivery_note: frm.doc.name,
+                    pickup_location: values.pickup_location
+                }, async (doc) => {
 
-                                    frappe.set_route(
-                                        "Form",
-                                        "Packing Slip",
-                                        r.message.name
-                                    );
-                                }
+                    doc.items = [];
+
+                    for (const item of (frm.doc.items || [])) {
+
+                        try {
+                            const item_doc = await frappe.db.get_doc(
+                                "Item",
+                                item.item_code
+                            );
+
+                            const has_pickup_location = (item_doc.supplier_items || []).some(
+                                row =>
+                                    row.pickup_location === values.pickup_location &&
+                                    row.default == 1
+                            );
+
+                            console.log("Item:", item.item_code,item_doc);
+                            console.log("Has pickup location:", has_pickup_location);
+
+                            if (has_pickup_location) {
+                                let row = frappe.model.add_child(
+                                    doc,
+                                    "Packing Slip Item",
+                                    "items"
+                                );
+
+                                row.item_code = item.item_code;
+                                row.item_name = item.item_name;
+                                row.description = item.description;
+                                row.qty = item.qty;
+                                row.uom = item.uom;
+                                row.warehouse = item.warehouse;
                             }
-                        });
+
+        } catch (error) {
+            console.error("Error fetching item:", item.item_code, error);
+        }
+    }
+
+    dialog.hide();
+});
                     }
                 });
 
