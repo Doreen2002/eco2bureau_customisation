@@ -1,17 +1,30 @@
 import frappe
 
 @frappe.whitelist()
-@frappe.validate_and_sanitize_search_inputs
 def get_pick_up_location(doctype, txt, searchfield, start, page_len, filters):
     items = filters.get("items") or []
-    pick_up_location = frappe.db.get_all(
-        "Item Supplier",
-        filters={
-            "parent": ["in", items]
-        },
-        fields=["pick_up_location"],
-        distinct=True
-    )
 
-    return pick_up_location
-   
+    if not items:
+        return []
+
+    suppliers = frappe.db.sql("""
+        SELECT DISTINCT
+            s.name,
+            s.supplier_name
+        FROM `tabItem Supplier` i
+        INNER JOIN `tabSupplier` s ON s.name = i.supplier
+        WHERE i.parent IN %(items)s
+        AND (
+            s.name LIKE %(txt)s
+            OR s.supplier_name LIKE %(txt)s
+        )
+        ORDER BY s.supplier_name
+        LIMIT %(start)s, %(page_len)s
+    """, {
+        "items": tuple(items),
+        "txt": f"%{txt}%",
+        "start": start,
+        "page_len": page_len
+    })
+
+    return suppliers
