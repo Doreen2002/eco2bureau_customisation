@@ -10,8 +10,17 @@ frappe.ui.form.on("Delivery Note", {
                             label: __("Pickup Location"),
                             fieldtype: "Link",
                             options: "Supplier",
-                            reqd: 1
+                            reqd: 1,
+                            get_query: function () {
+                                return {
+                                    query: "eco2bureau_customisation.custom_code.delivery_note.get_pick_up_location",
+                                    filters: {
+                                        items: (frm.doc.items || []).map(row => row.item_code)
+                                    }
+                                };
+                            }
                         }
+                        
                     ],
                     primary_action_label: __("Create Packing Slip"),
                     primary_action(values) {
