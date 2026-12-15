@@ -81,11 +81,14 @@ async function add_custom_buttons(frm){
         }, __("Create"));
 
         frm.add_custom_button(__("Sales Order"), function() {
-   
+            frappe.db.get_doc("Delivery Note", cur_frm.doc.delivery_note).then(function(delivery_note) {
+                if (!delivery_note.items[0].against_sales_order) {
+                    frappe.throw(__("No Sales Order found for this Delivery Note."));
+                }
                 frappe.call({
                     method: 'emails.order_export.export_order_to_excel',
                     args: {
-                        docname: frm.doc.name,
+                        docname: delivery_note.items[0].against_sales_order,
                         doctype: "Sales Order"
                     },
                     callback: function (r) {
@@ -94,6 +97,7 @@ async function add_custom_buttons(frm){
                         }
                     }
                 });
+            });
             
         }, __("Create"));
 
