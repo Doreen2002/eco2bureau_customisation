@@ -106,6 +106,11 @@ frappe.ui.form.on("Packing Slip", {
             filter_items_by_pickup_location(frm);
         }, 1000);
     },
+    after_save: function(frm) {
+        setTimeout(() => {
+            add_default_star(frm);
+            }, 1200);
+    },
     pickup_location: function(frm) {
         setTimeout(() => {
             filter_items_by_pickup_location(frm);
@@ -116,5 +121,58 @@ frappe.ui.form.on("Packing Slip", {
     },
     refresh: function(frm) {
         add_custom_buttons(frm);
+        setTimeout(() => {
+        add_default_star(frm);
+        }, 1200);
     }
 });
+
+
+async function add_default_star(frm) {
+    if (cur_frm.is_dirty()) return;
+
+    const grid = frm.fields_dict.items.grid;
+
+    for (const row of frm.doc.items || []) {
+        if (!row.item_code) continue;
+
+        const response = await frappe.call({
+            method: "eco2bureau_customisation.custom_code.packing_slip.get_default_item_pickup_location",
+            args: {
+                item_code: row.item_code,
+                pickup_location: frm.doc.pickup_location
+            }
+        });
+        row.is_default_item = response.message;
+    }
+
+    function render_stars() {
+        grid.wrapper.find(
+            '.grid-body [data-fieldname="item_code"]'
+        ).each(function () {
+            const $field = $(this);
+            const docname = $field.closest(".grid-row").attr("data-name");
+
+            const row = (frm.doc.items || []).find(
+                r => r.name === docname
+            );
+
+            if (!row) return;
+
+            const $link = $field.find("a").first();
+
+            if (!$link.length) return;
+
+            $link.removeClass("indicator green orange");
+
+            $link.addClass(
+                `indicator ${row.is_default_item ? "green" : "orange"}`
+            );
+        });
+    }
+
+    render_stars();
+
+    grid.wrapper.off("render-complete.default_star")
+        .on("render-complete.default_star", render_stars);
+}
