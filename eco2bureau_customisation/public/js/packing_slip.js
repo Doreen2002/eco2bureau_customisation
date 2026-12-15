@@ -62,7 +62,7 @@ async function add_custom_buttons(frm){
         frm.add_custom_button(__("Purchase Order"), function() {
             frappe.new_doc("Purchase Order", {}, function(po) {
                 po.items = [];
-
+                po.supplier = frm.doc.pickup_location;
                 (frm.doc.items || []).forEach(function(ps_item) {
                     let po_item = frappe.model.add_child(
                         po, "Purchase Order Item", "items"
@@ -81,24 +81,20 @@ async function add_custom_buttons(frm){
         }, __("Create"));
 
         frm.add_custom_button(__("Sales Order"), function() {
-            frappe.new_doc("Sales Order", {}, function(so) {
-                so.items = [];
-
-                (frm.doc.items || []).forEach(function(ss_item) {
-                    let so_item = frappe.model.add_child(
-                        so, "Sales Order Item", "items"
-                    );
-
-                    so_item.item_code = ss_item.item_code;
-                    so_item.item_name = ss_item.item_name;
-                    so_item.description = ss_item.description;
-                    so_item.qty = ss_item.qty;
-                    so_item.uom = ss_item.stock_uom;
-                    so_item.stock_uom = ss_item.stock_uom;
-                    so_item.conversion_factor = 1;
-                    so_item.delivery_date = frappe.datetime.nowdate();
+   
+                frappe.call({
+                    method: 'emails.order_export.export_order_to_excel',
+                    args: {
+                        docname: frm.doc.name,
+                        doctype: "Sales Order"
+                    },
+                    callback: function (r) {
+                        if (r.message && r.message.file_url) {
+                            window.open(r.message.file_url);
+                        }
+                    }
                 });
-            });
+            
         }, __("Create"));
 
     }
