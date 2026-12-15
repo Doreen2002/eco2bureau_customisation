@@ -13,7 +13,7 @@ def get_pick_up_location(doctype, txt, searchfield, start, page_len, filters):
             s.supplier_name
         FROM `tabItem Supplier` i
         INNER JOIN `tabSupplier` s ON s.name = i.supplier
-        WHERE i.parent IN %(items)s
+        WHERE i.parent IN %(items)s AND i.active = 1
         AND (
             s.name LIKE %(txt)s
             OR s.supplier_name LIKE %(txt)s

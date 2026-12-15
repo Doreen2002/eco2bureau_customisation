@@ -15,7 +15,9 @@ frappe.ui.form.on("Delivery Note", {
                                 return {
                                     query: "eco2bureau_customisation.custom_code.delivery_note.get_pick_up_location",
                                     filters: {
-                                        items: (frm.doc.items || []).map(row => row.item_code)
+                                        items: (frm.doc.items || [])
+                                        .filter(row => row.item_code && (row.packed_qty || 0) < row.qty)
+                                        .map(row => row.item_code)
                                     }
                                 };
                             }

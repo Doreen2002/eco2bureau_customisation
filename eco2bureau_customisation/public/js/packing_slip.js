@@ -22,7 +22,7 @@ async function filter_items_by_pickup_location(frm) {
                 const supplier_items = item_doc.supplier_items || [];
 
                 const has_pickup_location = supplier_items.some(supplier => {
-                    return supplier.supplier === pickup_location 
+                    return supplier.supplier === pickup_location  && supplier.active == 1;
                         
                 });
 
