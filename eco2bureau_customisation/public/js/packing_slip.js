@@ -133,7 +133,7 @@ frappe.ui.form.on("Packing Slip", {
 
 
 async function add_default_star(frm) {
-    if (cur_frm.is_dirty()) return;
+    if (cur_frm.is_dirty() || !cur_frm.doc.pickup_location) return;
 
     const grid = frm.fields_dict.items.grid;
 
