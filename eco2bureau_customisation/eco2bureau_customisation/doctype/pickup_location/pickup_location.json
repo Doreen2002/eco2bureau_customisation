@@ -26,7 +26,7 @@
  "modified": "2026-12-17 08:07:07.629614",
  "modified_by": "Administrator",
  "module": "Eco2Bureau Customisation",
- "name": "Excluded Pickup Location",
+ "name": "Pickup Location",
  "owner": "Administrator",
  "permissions": [],
  "row_format": "Dynamic",

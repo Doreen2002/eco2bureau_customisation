@@ -7,3 +7,9 @@ def get_default_item_pickup_location(item_code, pickup_location=None):
     if pick_ups != []:
         is_default = 1
     return is_default
+
+
+@frappe.whitelist()
+def get_pickup_location():
+    pickup_location = frappe.db.get_all("Pickup Location", pluck="supplier")
+    return pickup_location

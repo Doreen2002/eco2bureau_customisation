@@ -56,9 +56,24 @@ async function filter_items_by_pickup_location(frm) {
     }
 }
 
-async function add_custom_buttons(frm){
-    if (frm.doc.docstatus == 1 && !['Office', 'Warehouse'].includes(frm.doc.pickup_location)) {
+async function get_pickup()
+{
+    let pickup_location = [];
+    await frappe.call({
+        method: "eco2bureau_customisation.custom_code.packing_slip.get_pickup_location",
+        callback: function(r) {
+            if(r.message) {
+                pickup_location = r.message;
+            }
+        }
+    })
+    return pickup_location;
+}
 
+async function add_custom_buttons(frm){
+    let pickup_location = await get_pickup();
+    if (frm.doc.docstatus == 1 && pickup_location.includes(frm.doc.pickup_location)) {
+        
         frm.add_custom_button(__("Purchase Order"), function() {
             frappe.new_doc("Purchase Order", {}, function(po) {
                 po.items = [];
@@ -79,7 +94,7 @@ async function add_custom_buttons(frm){
                 });
             });
         }, __("Create"));
-
+    }
         frm.add_custom_button(__("Sales Order"), function() {
             frappe.db.get_doc("Delivery Note", cur_frm.doc.delivery_note).then(function(delivery_note) {
                 if (!delivery_note.items[0].against_sales_order) {
@@ -101,7 +116,7 @@ async function add_custom_buttons(frm){
             
         }, __("Create"));
 
-    }
+    
 }
 
 frappe.ui.form.on("Packing Slip", {
