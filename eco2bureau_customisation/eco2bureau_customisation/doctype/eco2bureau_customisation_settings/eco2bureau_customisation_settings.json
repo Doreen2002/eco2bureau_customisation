@@ -1,25 +1,25 @@
 {
  "actions": [],
  "allow_rename": 1,
- "creation": "2026-12-17 08:05:39.726750",
+ "creation": "2026-12-23 13:22:28.390278",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "pickup_location"
+  "eco_pickup_location"
  ],
  "fields": [
   {
-   "fieldname": "pickup_location",
+   "fieldname": "eco_pickup_location",
    "fieldtype": "Table",
-   "label": "Pickup Location",
-   "options": "Pickup Location"
+   "label": "ECO Pickup Location",
+   "options": "ECO Pickup Location"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-22 19:26:25.823429",
+ "modified": "2026-12-23 13:30:05.610887",
  "modified_by": "Administrator",
  "module": "Eco2Bureau Customisation",
  "name": "Eco2Bureau Customisation Settings",

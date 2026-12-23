@@ -5,5 +5,5 @@
 from frappe.model.document import Document
 
 
-class PickupLocation(Document):
+class ECOPickupLocation(Document):
 	pass

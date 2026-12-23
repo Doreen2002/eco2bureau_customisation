@@ -96,23 +96,24 @@ async function add_custom_buttons(frm){
         }, __("Create"));
     }
         frm.add_custom_button(__("Sales Order"), function() {
-            frappe.db.get_doc("Delivery Note", cur_frm.doc.delivery_note).then(function(delivery_note) {
-                if (!delivery_note.items[0].against_sales_order) {
-                    frappe.throw(__("No Sales Order found for this Delivery Note."));
-                }
                 frappe.call({
-                    method: 'emails.order_export.export_order_to_excel',
+                    method: 'eco2bureau_customisation.custom_code.packing_slip.export_order_to_excel',
                     args: {
-                        docname: delivery_note.items[0].against_sales_order,
-                        doctype: "Sales Order"
+                        docname: frm.doc.name,
+                        doctype: "Packing Slip",
+                        delivery_note: frm.doc.delivery_note
                     },
                     callback: function (r) {
-                        if (r.message && r.message.file_url) {
-                            window.open(r.message.file_url);
+                    if (r.message && r.message.file_url) {
+                            frappe.show_alert({
+                                message: __("File attached to Packing Slip"),
+                                indicator: "green"
+                            });
+                            frm.reload_doc(); 
                         }
                     }
                 });
-            });
+            
             
         }, __("Create"));
 
