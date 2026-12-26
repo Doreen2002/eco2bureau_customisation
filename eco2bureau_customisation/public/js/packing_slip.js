@@ -101,7 +101,8 @@ async function add_custom_buttons(frm){
                     args: {
                         docname: frm.doc.name,
                         doctype: "Packing Slip",
-                        delivery_note: frm.doc.delivery_note
+                        delivery_note: frm.doc.delivery_note,
+                        group_order_no: frm.doc.group_order_no
                     },
                     callback: function (r) {
                     if (r.message && r.message.file_url) {

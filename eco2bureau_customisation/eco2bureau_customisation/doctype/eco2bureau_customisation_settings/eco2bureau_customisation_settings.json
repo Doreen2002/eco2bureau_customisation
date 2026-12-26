@@ -5,7 +5,8 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "eco_pickup_location"
+  "eco_pickup_location",
+  "packing_slip_print"
  ],
  "fields": [
   {
@@ -13,13 +14,19 @@
    "fieldtype": "Table",
    "label": "ECO Pickup Location",
    "options": "ECO Pickup Location"
+  },
+  {
+   "fieldname": "packing_slip_print",
+   "fieldtype": "Link",
+   "label": "Packing Slip Print",
+   "options": "Print Format"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 13:30:05.610887",
+ "modified": "2026-12-26 05:27:15.797456",
  "modified_by": "Administrator",
  "module": "Eco2Bureau Customisation",
  "name": "Eco2Bureau Customisation Settings",

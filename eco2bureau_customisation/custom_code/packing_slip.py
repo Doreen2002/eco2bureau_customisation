@@ -41,7 +41,7 @@ def strip_html(html):
     return s.get_data().strip()
 
 @frappe.whitelist()
-def export_order_to_excel(docname, doctype, delivery_note):
+def export_order_to_excel(docname, doctype, delivery_note, group_order_no=None):
     if doctype == "Packing Slip":
         parent_table = "Packing Slip"
         child_table = "Packing Slip Item"
@@ -89,12 +89,21 @@ def export_order_to_excel(docname, doctype, delivery_note):
         contact_phone = c.get("phone") or "N/A"
 
     # Fetch items
-    items = frappe.db.sql(f"""
-        SELECT item.item_code, item.qty, item.description
-        FROM `tab{child_table}` item
-        JOIN `tab{parent_table}` doc ON doc.name = item.parent
-        WHERE doc.name = %s
-    """, (docname,), as_dict=True)
+    items = []
+    if group_order_no:
+        items = frappe.db.sql(f"""
+            SELECT item.item_code, item.qty, item.description
+            FROM `tab{child_table}` item
+            JOIN `tab{parent_table}` doc ON doc.name = item.parent
+            WHERE doc.group_order_no = %s
+        """, (group_order_no,), as_dict=True)
+    else:
+        items = frappe.db.sql(f"""
+            SELECT item.item_code, item.qty, item.description
+            FROM `tab{child_table}` item
+            JOIN `tab{parent_table}` doc ON doc.name = item.parent
+            WHERE doc.name = %s
+        """, (docname,), as_dict=True)
 
     if not items:
         frappe.throw("No items found for this order.")
@@ -178,10 +187,33 @@ def export_order_to_excel(docname, doctype, delivery_note):
     "file_name": file_name,
     "file_url": f"/files/{file_name}",
     "attached_to_doctype": doctype,
-        "attached_to_name": docname,
-        "is_private": 0
+    "attached_to_name": docname,
+    "is_private": 0
     })
     file_doc.insert(ignore_permissions=True)
+    frappe.db.commit()
+    if group_order_no:
+        packing_slip_print = frappe.db.get_single_value("Eco2Bureau Customisation Settings",  "packing_slip_print")
+        packing_slips = frappe.db.get_all("Packing Slip", filters={"group_order_no": group_order_no, "name":["!=",docname ]}, pluck="name")
+        for packing_slip in packing_slips:
+            pdf = frappe.get_print(
+                doctype="Packing Slip",
+                name=packing_slip,
+                print_format=packing_slip_print,
+                as_pdf=True
+            )
+            file_doc = frappe.get_doc({
+                "doctype": "File",
+                "file_name": f"{packing_slip}.pdf",
+                "attached_to_doctype": "Packing Slip",
+                "attached_to_name": docname,
+                "content": pdf,
+                "is_private": 0
+            })
+
+            file_doc.insert(ignore_permissions=True)
+            frappe.db.commit()
+    
     return {
         "file_url": f"/files/{file_name}",
         "file_name": file_name
