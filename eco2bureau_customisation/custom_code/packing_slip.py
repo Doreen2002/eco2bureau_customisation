@@ -4,7 +4,8 @@ from frappe.utils import nowdate
 from datetime import datetime
 import os
 from html.parser import HTMLParser
-
+from openpyxl import Workbook
+import json
 
 @frappe.whitelist()
 def get_default_item_pickup_location(item_code, pickup_location=None):
@@ -218,3 +219,109 @@ def export_order_to_excel(docname, doctype, delivery_note, group_order_no=None):
         "file_url": f"/files/{file_name}",
         "file_name": file_name
     }
+
+@frappe.whitelist()
+def export_warehouse_file(doc):
+    try:
+        doc = json.loads(doc)
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Import Ship Orders"
+
+        headers = [
+            "Route",
+            "Ship from Code",
+            "Ship from Name (*)",
+            "Ship from Address 1 (*)",
+            "Ship from Address 2",
+            "Ship from City (*)",
+            "Ship from Zip (*)",
+            "Ship from State (*)",
+            "Ship from Country (*)",
+            "Ship from Phone",
+            "Ship from Email",
+            "Ship to Code",
+            "Ship to Name (*)",
+            "Ship to Address 1 (*)",
+            "Ship to Address 2",
+            "Ship to City (*)",
+            "Ship to Zip (*)",
+            "Ship to State (*)",
+            "Ship to Country (*)",
+            "Ship to Instructions",
+            "Ship to Phone",
+            "Ship to Email",
+            "Ref 1",
+            "Ref 2",
+            "Req Ship Date (YYYY-MM-DD) (*)",
+            "Type Line 1",
+            "Qty Line 1",
+            "Pallets Line 1",
+            "Weight Line 1",
+            "Type Line 2",
+            "Qty Line 2",
+            "Pallets Line 2",
+            "Weight Line 2",
+        ]
+        ws.append(headers)
+        from openpyxl.styles import Font, PatternFill, Alignment
+
+        for cell in ws[1]:
+            cell.font = Font(bold=True)
+            cell.fill = PatternFill(
+                start_color="D9EAF7",
+                end_color="D9EAF7",
+                fill_type="solid"
+            )
+            cell.alignment = Alignment(horizontal="center")
+        
+        for column in ws.columns:
+            ws.column_dimensions[column[0].column_letter].width = 22
+        delivery_note = frappe.get_doc("Delivery Note", doc.get("delivery_note"))
+        sales_order = delivery_note.get("items")[0].get("against_sales_order")
+        sales_order_doc = frappe.get_doc("Sales Order", sales_order)
+        customer_address_link = frappe.db.get_value("Dynamic Link", {"parenttype": "Address","link_doctype": "Customer", "link_name":doc.get("customer")}, "parent")
+        if customer_address_link:
+            address = frappe.get_doc("Address", customer_address_link)
+            if address and address.is_shipping_address:
+                ws.append([
+                        "",
+                        "",
+                        "",
+                        address.get("address_line1"),
+                        address.get("address_line2"),
+                        address.get("city"),
+                        address.get("pincode"),
+                        address.get("state"),
+                        address.get("country"),
+                        address.get("phone"),
+                        address.get("email_id"),
+                        "",
+                        "",
+                        address.get("address_line1"),
+                        address.get("address_line2"),
+                        address.get("city"),
+                        address.get("pincode"),
+                        address.get("state"),
+                        address.get("country"),
+                        sales_order_doc.get("delivery_instructions"),
+                        address.get("phone"),
+                        address.get("email_id"),
+                        "",
+                        "",
+                        delivery_note.get("delivery_date").strftime("%Y-%m-%d") if isinstance(delivery_note.get("delivery_date"), datetime) else delivery_note.get("delivery_date"),
+                        doc.items[0].description if doc.items else "",
+                        doc.items[0].qty if doc.items else 0,
+                        "",
+                        doc.items[0].weight if doc.items else 0,
+                    ])
+
+                wb.save("Import-ship-orders.xlsx")
+                return 'success'
+            else:
+                return 'error'
+        else:
+            return 'error'
+    except Exception as e:
+        frappe.throw(f"{e}")
+        return 'error'

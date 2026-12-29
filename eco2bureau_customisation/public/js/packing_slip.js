@@ -72,6 +72,42 @@ async function get_pickup()
 
 async function add_custom_buttons(frm){
     let pickup_location = await get_pickup();
+    if(frm.doc.docstatus == 1)
+    {
+        frm.add_custom_button(__("Warehouse File"), function() {
+            frappe.call({
+                method: 'eco2bureau_customisation.custom_code.packing_slip.export_warehouse_file',
+                args: {
+                    doc:frm.doc
+                },
+                callback(r) {
+                   
+                    if(r.message=="success")
+                    {
+                        frappe.show_alert({
+                            message: __("File Downloaded successfully"),
+                            indicator: "green"
+                        });
+                    }
+                    else
+                    {
+                        frappe.show_alert({
+                            message: __("Customer has no shipping address"),
+                            indicator: "orange"
+                        });
+                    }
+                    
+                },
+                error() {
+                    frappe.msgprint({
+                        title: __("Error"),
+                        message: __("Something went wrong"),
+                        indicator: "red"
+                    });
+                }
+            })
+        });
+    }
     if (frm.doc.docstatus == 1 && pickup_location.includes(frm.doc.pickup_location)) {
         
         frm.add_custom_button(__("Purchase Order"), function() {
