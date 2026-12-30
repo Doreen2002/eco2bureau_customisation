@@ -6,6 +6,7 @@ import os
 from html.parser import HTMLParser
 from openpyxl import Workbook
 import json
+import io
 
 @frappe.whitelist()
 def get_default_item_pickup_location(item_code, pickup_location=None):
@@ -220,10 +221,19 @@ def export_order_to_excel(docname, doctype, delivery_note, group_order_no=None):
         "file_name": file_name
     }
 
+import frappe
+import json
+from io import BytesIO
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment
+from datetime import datetime
+
 @frappe.whitelist()
 def export_warehouse_file(doc):
     try:
-        doc = json.loads(doc)
+        if isinstance(doc, str):
+            doc = json.loads(doc)
+
         wb = Workbook()
         ws = wb.active
         ws.title = "Import Ship Orders"
@@ -263,8 +273,8 @@ def export_warehouse_file(doc):
             "Pallets Line 2",
             "Weight Line 2",
         ]
+
         ws.append(headers)
-        from openpyxl.styles import Font, PatternFill, Alignment
 
         for cell in ws[1]:
             cell.font = Font(bold=True)
@@ -274,54 +284,76 @@ def export_warehouse_file(doc):
                 fill_type="solid"
             )
             cell.alignment = Alignment(horizontal="center")
-        
+
         for column in ws.columns:
             ws.column_dimensions[column[0].column_letter].width = 22
-        delivery_note = frappe.get_doc("Delivery Note", doc.get("delivery_note"))
-        sales_order = delivery_note.get("items")[0].get("against_sales_order")
-        sales_order_doc = frappe.get_doc("Sales Order", sales_order)
-        customer_address_link = frappe.db.get_value("Dynamic Link", {"parenttype": "Address","link_doctype": "Customer", "link_name":doc.get("customer")}, "parent")
-        if customer_address_link:
-            address = frappe.get_doc("Address", customer_address_link)
-            if address and address.is_shipping_address:
-                ws.append([
-                        "",
-                        "",
-                        "",
-                        address.get("address_line1"),
-                        address.get("address_line2"),
-                        address.get("city"),
-                        address.get("pincode"),
-                        address.get("state"),
-                        address.get("country"),
-                        address.get("phone"),
-                        address.get("email_id"),
-                        "",
-                        "",
-                        address.get("address_line1"),
-                        address.get("address_line2"),
-                        address.get("city"),
-                        address.get("pincode"),
-                        address.get("state"),
-                        address.get("country"),
-                        sales_order_doc.get("delivery_instructions"),
-                        address.get("phone"),
-                        address.get("email_id"),
-                        "",
-                        "",
-                        delivery_note.get("delivery_date").strftime("%Y-%m-%d") if isinstance(delivery_note.get("delivery_date"), datetime) else delivery_note.get("delivery_date"),
-                        doc.items[0].description if doc.items else "",
-                        doc.items[0].qty if doc.items else 0,
-                        "",
-                        doc.items[0].weight if doc.items else 0,
-                    ])
 
-                wb.save("Import-ship-orders.xlsx")
-                return 'success'
-            else:
-                return 'error'
-        else:
-            return 'error'
+        delivery_note = frappe.get_doc(
+            "Delivery Note", doc.get("delivery_note")
+        )
+
+        sales_order = delivery_note.items[0].against_sales_order
+        sales_order_doc = frappe.get_doc("Sales Order", sales_order)
+
+        customer_address_link = frappe.db.get_value(
+            "Dynamic Link",
+            {
+                "parenttype": "Address",
+                "link_doctype": "Customer",
+                "link_name": doc.get("customer")
+            },
+            "parent"
+        )
+
+        if not customer_address_link:
+            return "error"
+
+        address = frappe.get_doc("Address", customer_address_link)
+
+        if not address.is_shipping_address:
+            return "error"
+
+        ws.append([
+            "", "", "",
+            address.address_line1,
+            address.address_line2,
+            address.city,
+            address.pincode,
+            address.state,
+            address.country,
+            address.phone,
+            address.email_id,
+            "", "",
+            address.address_line1,
+            address.address_line2,
+            address.city,
+            address.pincode,
+            address.state,
+            address.country,
+            sales_order_doc.delivery_instructions,
+            address.phone,
+            address.email_id,
+            "", "",
+            sales_order_doc.delivery_date,
+            "", 0, "", 0,
+            "", 0, "", 0
+        ])
+
+        output = BytesIO()
+        wb.save(output)
+
+        file_doc = frappe.get_doc({
+            "doctype": "File",
+            "file_name": "Import-ship-orders.xlsx",
+            "content": output.getvalue(),
+            "is_private": 0
+        })
+
+        file_doc.insert(ignore_permissions=True)
+        frappe.db.commit()
+
+        return file_doc.file_url
+
     except Exception as e:
-        frappe.throw(f"{e}")
-        return 'error'
+        frappe.log_error(frappe.get_traceback(), "Warehouse File Export Error")
+        frappe.throw(str(e))

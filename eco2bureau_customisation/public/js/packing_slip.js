@@ -74,38 +74,33 @@ async function add_custom_buttons(frm){
     let pickup_location = await get_pickup();
     if(frm.doc.docstatus == 1)
     {
-        frm.add_custom_button(__("Warehouse File"), function() {
+        frm.add_custom_button(__("Warehouse File"), function () {
             frappe.call({
-                method: 'eco2bureau_customisation.custom_code.packing_slip.export_warehouse_file',
+                method: "eco2bureau_customisation.custom_code.packing_slip.export_warehouse_file",
                 args: {
-                    doc:frm.doc
+                    doc: frm.doc
                 },
                 callback(r) {
-                   
-                    if(r.message=="success")
-                    {
+                    if (r.message === "error") {
+                        frappe.msgprint(__("Customer has no shipping address"));
+                        return;
+                    }
+        
+                    if (r.message) {
+                        const link = document.createElement("a");
+                        link.href = r.message;
+                        link.download = "Import-ship-orders.xlsx";
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+        
                         frappe.show_alert({
-                            message: __("File Downloaded successfully"),
+                            message: __("File downloaded successfully"),
                             indicator: "green"
                         });
                     }
-                    else
-                    {
-                        frappe.show_alert({
-                            message: __("Customer has no shipping address"),
-                            indicator: "orange"
-                        });
-                    }
-                    
-                },
-                error() {
-                    frappe.msgprint({
-                        title: __("Error"),
-                        message: __("Something went wrong"),
-                        indicator: "red"
-                    });
                 }
-            })
+            });
         });
     }
     if (frm.doc.docstatus == 1 && pickup_location.includes(frm.doc.pickup_location)) {
